@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>流量记录台 · FlClash</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --page:#f3f6f5; --panel:#fff; --tint:#eef4f2; --ink:#172f2b; --muted:#526962;
+  --line:#d7e2de; --down:#087e67; --up:#7663bb; --accent:#086651; --soft:#def3e9;
+  --warn:#80520b; --warn-bg:#fff4d9; --bad:#a53d3c; --bad-bg:#ffebe9;
+  --shadow:0 3px 14px #1a3f3209;
+}
+@media(prefers-color-scheme:dark) {
+  :root { --page:#101919; --panel:#172322; --tint:#20312e; --ink:#e1f0eb; --muted:#a1b7af;
+    --line:#30453f; --down:#54cba4; --up:#aa9aeb; --accent:#72e2b6; --soft:#173f33;
+    --warn:#f3cd81; --warn-bg:#382f1a; --bad:#ffaea9; --bad-bg:#3c2525; --shadow:none }
+}
+* {box-sizing:border-box}
+body {margin:0;background:var(--page);color:var(--ink);font:14px/1.55 Inter,"Segoe UI","Microsoft YaHei UI",sans-serif}
+button,input,select,a {font:inherit}
+button,select,a.button {cursor:pointer}
+button,a,input,select {accent-color:var(--accent)}
+:focus-visible {outline:2px solid var(--up);outline-offset:3px}
+button {color:inherit}
+button,a {touch-action:manipulation}
+.wrap {width:min(1200px,calc(100% - 64px));margin:auto}
+header {background:var(--panel);border-bottom:1px solid var(--line)}
+.mast {min-height:59px;display:flex;gap:14px;align-items:center;color:var(--muted)}
+.mast strong {font-size:17px;color:var(--ink);letter-spacing:-.6px}
+.mark {display:flex;align-items:center;justify-content:center;gap:3px;width:30px;height:30px;background:var(--soft);border-radius:8px}
+.mark i {width:3px;border-radius:2px;background:var(--accent);height:9px}
+.mark i:nth-child(2){height:18px}.mark i:nth-child(3){height:13px}
+.slash {color:var(--line);font-size:20px}
+main {padding-block:26px 50px}
+.lead,.actions,.panel-head,.legend,.controls,.range,.tabs,.filter-chips {display:flex;align-items:center}
+.lead,.panel-head {justify-content:space-between;gap:16px}
+h1,h2,p {margin:0}
+h1 {font-size:clamp(27px,3vw,37px);letter-spacing:-1.3px;line-height:1.3}
+h2 {font-size:18px;letter-spacing:-.4px}
+.meta,.sub,.subline {color:var(--muted);font-size:12px}
+.meta {margin:5px 0 0;font-variant-numeric:tabular-nums}
+.actions {gap:17px}
+.button {display:inline-flex;align-items:center;gap:8px;padding:8px 14px;background:var(--panel);
+  border:1px solid var(--line);color:var(--ink);text-decoration:none;border-radius:7px;white-space:nowrap}
+.button:hover,.tab:hover,.range button:hover {background:var(--tint)}
+.toggle {display:inline-flex;gap:8px;align-items:center;white-space:nowrap;color:var(--muted);font-size:13px;cursor:pointer}
+.toggle input {appearance:none;margin:0;width:30px;height:18px;border:1px solid var(--muted);border-radius:20px;
+  background:var(--tint);position:relative;cursor:pointer}
+.toggle input:before {content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:var(--muted)}
+.toggle input:checked {background:var(--accent);border-color:var(--accent)}
+.toggle input:checked:before {left:14px;background:var(--panel)}
+.status {display:flex;align-items:center;gap:9px;margin:18px 0;padding:10px 14px;border-radius:8px;background:var(--tint);color:var(--muted);font-size:13px}
+.status[data-state=connected] {background:var(--soft);color:var(--accent)}
+.status[data-state=waiting_external_controller] {background:var(--warn-bg);color:var(--warn)}
+.status[data-state=error],.status[data-state=auth_error] {background:var(--bad-bg);color:var(--bad)}
+.dot {min-width:8px;height:8px;background:currentColor;border-radius:100%}
+.status strong {white-space:nowrap}.status small {margin-left:auto;white-space:nowrap}
+.controls {gap:14px;flex-wrap:wrap}
+.range {padding:3px;background:var(--tint);border:1px solid var(--line);border-radius:8px;gap:2px}
+.range button,.tab {border:0;background:transparent;color:var(--muted)}
+.range button {padding:5px 12px;border-radius:5px;font-size:13px;white-space:nowrap}
+.range button[aria-pressed=true] {background:var(--panel);color:var(--accent);box-shadow:var(--shadow);font-weight:650}
+.search {margin-left:auto;position:relative;flex:1 1 165px;max-width:300px}
+.search:before {content:"";position:absolute;left:12px;top:11px;width:9px;height:9px;border:1.5px solid var(--muted);border-radius:50%;pointer-events:none}
+.search:after {content:"";position:absolute;left:22px;top:22px;width:5px;height:1.5px;background:var(--muted);transform:rotate(45deg);pointer-events:none}
+.search input,select {color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:7px}
+.search input {width:100%;padding:8px 10px 8px 34px;font-size:13px}
+.search input::placeholder {color:var(--muted)}
+.filter-chips {gap:8px;flex-wrap:wrap}
+.chip {margin-top:10px;border:1px solid var(--line);border-radius:20px;padding:3px 10px;background:var(--soft);color:var(--accent);overflow-wrap:anywhere}
+.cards {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:16px 0}
+.card,.panel {background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}
+.card {padding:15px 18px 17px}
+.card-label,.legend {display:flex;align-items:center;gap:7px;color:var(--muted);font-size:13px}
+.swatch {display:inline-block;width:9px;height:9px;border-radius:3px;flex-shrink:0}
+.down {background:var(--down)}.up {background:var(--up)}
+.value {display:block;margin-top:6px;font-weight:650;font-size:clamp(22px,2.3vw,32px);letter-spacing:-1.2px;line-height:1.3;font-variant-numeric:tabular-nums}
+.value small {font-size:.49em;color:var(--muted);letter-spacing:0;font-weight:500}
+.pair {display:flex;gap:clamp(12px,2.3vw,40px)}
+.panel {margin:14px 0 0;overflow:hidden}
+.panel-head {padding:16px 19px}
+.legend {gap:8px}.legend .swatch:nth-of-type(2) {margin-left:7px}
+select {padding:5px 6px;font-size:12px;max-width:145px}
+.plot-wrap {display:grid;grid-template-columns:65px 1fr;gap:9px;padding:0 20px 14px 10px}
+.y-axis {height:112px;display:flex;flex-direction:column;justify-content:space-between;text-align:right;color:var(--muted);font:11px/1.1 "Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+.plot-area {position:relative;min-width:0}
+#plot {display:block;width:100%;height:112px;border-bottom:1px solid var(--line)}
+.axis {display:flex;justify-content:space-between;gap:8px;margin-top:6px;font-variant-numeric:tabular-nums;font-size:11px;color:var(--muted)}
+.chart-note {position:absolute;inset:0 0 23px;display:grid;place-items:center;pointer-events:none;color:var(--muted);font-size:13px}
+[hidden] {display:none!important}
+.tabs {border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:0 12px;overflow-x:auto;gap:5px}
+.tab {padding:10px 11px;white-space:nowrap;border-bottom:2px solid transparent}
+.tab[aria-pressed=true] {color:var(--accent);border-color:var(--accent);font-weight:650}
+.scroll {overflow:auto}
+table {width:100%;border-collapse:collapse;text-align:left;font-size:13px;font-variant-numeric:tabular-nums}
+th,td {padding:10px 16px;border-bottom:1px solid var(--line);vertical-align:top}
+th {font-weight:550;background:var(--tint);color:var(--muted);font-size:12px;white-space:nowrap}
+tr:last-child td {border-bottom:0}
+tbody tr:hover {background:var(--tint)}
+.num {text-align:right;white-space:nowrap}
+.index {width:35px;color:var(--muted);text-align:center}
+.name {min-width:160px;overflow-wrap:anywhere}
+.meter {margin-top:5px;height:3px;width:min(190px,90%);background:var(--tint);border-radius:2px}
+.meter span {background:var(--down);display:block;height:100%;border-radius:inherit}
+.drill {padding:0;border:0;background:transparent;color:var(--accent);text-align:left;overflow-wrap:anywhere}
+.drill:hover {text-decoration:underline}
+.route {max-width:270px;overflow-wrap:anywhere}
+.subline {display:block;overflow-wrap:anywhere}
+details {font-size:12px;color:var(--muted);min-width:38px}details[open] {min-width:200px}
+summary {cursor:pointer;color:var(--accent)}dd {margin:0 0 5px;color:var(--ink);overflow-wrap:anywhere}
+.empty {text-align:center;color:var(--muted);padding-block:26px}
+@media(max-width:850px) {.wrap{width:calc(100% - 34px)}.controls{gap:9px}.range button{padding-inline:8px}.card{padding:13px}.pair{gap:12px}}
+@media(max-width:650px) {
+  .wrap{width:calc(100% - 24px)}main{padding-top:17px}.mast{min-height:46px}.lead,.panel-head{gap:8px}
+  .actions{gap:8px;flex-wrap:wrap;justify-content:flex-end}.lead .actions{max-width:175px}.button{padding:6px 9px}
+  .status{align-items:flex-start;flex-wrap:wrap;margin:13px 0}.dot{margin-top:6px}.status span:nth-of-type(2):not(:empty){width:100%}
+  .range{width:100%}.range button{flex:1}.search{margin-left:0;max-width:none}.cards{grid-template-columns:1fr 1fr;gap:8px}
+  .panel-head{padding:12px}.legend{font-size:11px}.tab{padding-inline:7px}.tabs{padding-inline:5px}
+  .plot-wrap{padding-left:3px;padding-right:12px;grid-template-columns:53px 1fr}.axis{font-size:10px}
+  th,td{padding:9px 10px}.name{min-width:130px}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap mast"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>
+  <strong>FlClash</strong><span class="slash" aria-hidden="true">/</span><span>流量记录台</span></div></header>
+<main class="wrap">
+  <div class="lead"><div><h1>流量概览</h1><p class="meta" id="updated">正在读取本机记录</p></div>
+    <div class="actions"><label class="toggle"><input id="auto" type="checkbox" checked>自动刷新</label>
+      <a class="button" id="export" href="/api/export.csv"><span aria-hidden="true">↓</span> 导出 CSV</a></div></div>
+  <div class="status" id="status" role="status"><span class="dot" aria-hidden="true"></span>
+    <strong id="state-label">正在连接记录台</strong><span id="state-detail"></span><small id="active"></small></div>
+  <section aria-label="筛选">
+    <div class="controls"><div class="range" id="ranges" role="group" aria-label="时间范围">
+      <button data-period="1h">1 小时</button><button data-period="24h" aria-pressed="true">24 小时</button>
+      <button data-period="7d">7 天</button><button data-period="30d">30 天</button><button data-period="all">全部</button></div>
+      <label class="search"><input type="search" id="search" aria-label="关键词搜索" placeholder="搜索域名、IP、进程或规则"></label>
+      <label class="toggle"><input id="proxy" type="checkbox">仅看代理流量</label></div>
+    <div class="filter-chips" id="chips"></div>
+  </section>
+  <section class="cards" aria-label="汇总统计">
+    <div class="card"><div class="card-label"><i class="swatch down"></i>总下载</div><strong class="value" id="download">—</strong></div>
+    <div class="card"><div class="card-label"><i class="swatch up"></i>总上传</div><strong class="value" id="upload">—</strong></div>
+    <div class="card"><div class="card-label">总流量</div><strong class="value" id="total">—</strong></div>
+    <div class="card pair"><div><div class="card-label">独立目标</div><strong class="value" id="targets">—</strong></div>
+      <div><div class="card-label">连接数</div><strong class="value" id="connections">—</strong></div></div>
+  </section>
+  <section class="panel"><div class="panel-head"><h2>流量趋势</h2><div class="actions">
+    <span class="legend"><i class="swatch down"></i>下载<i class="swatch up"></i>上传</span>
+    <select id="unit" aria-label="趋势时间粒度"><option value="">自动粒度</option><option value="hour">按小时</option><option value="day">按天</option></select></div></div>
+    <div class="plot-wrap"><div id="y-axis" class="y-axis"></div><div class="plot-area">
+      <svg id="plot" viewBox="0 0 960 112" preserveAspectRatio="none" role="img" aria-label="上传下载流量堆叠柱状图"></svg>
+      <div class="chart-note" id="chart-note" hidden>此时段暂无流量</div><div class="axis" id="axis"></div></div></div>
+  </section>
+  <section class="panel"><div class="panel-head"><h2>流量去处</h2><span class="sub" id="row-note"></span></div>
+    <div class="tabs" role="group" aria-label="查看维度" id="tabs"></div>
+    <div class="scroll" id="results"><table><thead id="thead"></thead><tbody id="tbody"></tbody></table></div>
+  </section>
+  <noscript>请启用浏览器 JavaScript 以使用筛选、排行和趋势图。</noscript>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const dimensions = {host:"目标域名 / IP",dest_ip:"目标 IP",process:"应用进程",outbound:"出站节点",rule:"命中规则",connections:"最近去处"};
+const stateNames = {connected:"已连接",waiting_external_controller:"等待开启外部控制器",auth_error:"认证失败",error:"采集异常"};
+const view = {range:"24h", by:"host", drill:{}};
+let pending = null, searchTimer, lastChart;
+function el(tag, text, cls) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  if (cls) node.className = cls;
+  return node;
+}
+function bytes(n) {
+  const units = ["B","KB","MB","GB","TB","PB","EB"];
+  let i = 0;
+  while (n >= 1024 && i < units.length-1) { n /= 1024; i++; }
+  return n.toLocaleString("zh-CN",{maximumFractionDigits:i ? 2 : 0}) + " " + units[i];
+}
+function amount(id, value) {
+  const [number, unit] = bytes(value).split(" ");
+  $(id).replaceChildren(document.createTextNode(number+" "),el("small",unit));
+}
+function stamp(ts) {
+  return new Date(ts*1000).toLocaleString("zh-CN",{month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false});
+}
+function setStatus(state, detail, active) {
+  $("status").dataset.state = state;
+  $("state-label").textContent = stateNames[state] || "记录台离线";
+  $("state-detail").textContent = detail;
+  $("active").textContent = active == null ? "" : active.toLocaleString("zh-CN")+" 条活跃连接";
+}
+function params() {
+  const p = new URLSearchParams({range:view.range,by:view.by,...view.drill});
+  if ($("proxy").checked) p.set("proxy_only","1");
+  if ($("search").value.trim()) p.set("q",$("search").value.trim());
+  if ($("unit").value) p.set("unit",$("unit").value);
+  return p;
+}
+function controls() {
+  for (const b of $("ranges").children) b.setAttribute("aria-pressed",b.dataset.period === view.range);
+  for (const b of $("tabs").children) b.setAttribute("aria-pressed",b.dataset.by === view.by);
+  $("chips").replaceChildren();
+  for (const [key,value] of Object.entries(view.drill)) {
+    const b = el("button",dimensions[key]+"： "+value+"  ×","chip");
+    b.title = "移除此筛选"; b.onclick = () => { delete view.drill[key]; refresh(); };
+    $("chips").append(b);
+  }
+  $("export").href = "/api/export.csv?"+params();
+  $("export").title = "导出当前维度和筛选下的全部结果";
+}
+function drill(key,value) {
+  const b = el("button",value+" ↗","drill");
+  b.title = key === "host" ? "查看此目标的连接" : "查看 "+value+" 的流量去处";
+  b.onclick = () => { view.drill[key] = value; view.by = key === "host" ? "connections" : "host"; refresh(); };
+  return b;
+}
+function svg(tag, attrs) {
+  const node = document.createElementNS("http://www.w3.org/2000/svg",tag);
+  for (const [k,v] of Object.entries(attrs)) node.setAttribute(k,v);
+  return node;
+}
+function axisStamp(ts, unit) {
+  const d = new Date(ts*1000);
+  if (unit === "day") return d.toISOString().slice(0,10);
+  const opts = {hour:"2-digit",minute:"2-digit",hour12:false};
+  if (unit === "hour") Object.assign(opts,{month:"2-digit",day:"2-digit"});
+  return d.toLocaleString("zh-CN",opts);
+}
+function chart(data) {
+  lastChart = data;
+  const step = {minute:60,hour:3600,day:86400}[data.unit];
+  const end = Math.floor(data.as_of/step)*step;
+  const start = Math.floor((data.start ?? data.points[0]?.bucket_ts ?? end)/step)*step;
+  const slots = Math.floor((end-start)/step)+1;
+  const room = Math.max(15, Math.floor($("plot").clientWidth/8));
+  const group = Math.max(1,Math.ceil(slots/room));
+  const bars = Array.from({length:Math.ceil(slots/group)},()=>({up:0,down:0}));
+  for (const p of data.points) {
+    const b = bars[Math.floor((p.bucket_ts-start)/step/group)];
+    if (b) { b.up += p.upload_bytes; b.down += p.download_bytes; }
+  }
+  const max = Math.max(0,...bars.map(b=>b.up+b.down));
+  const node = $("plot"); node.replaceChildren();
+  for (const y of [1,56,111]) node.append(svg("line",{x1:0,x2:960,y1:y,y2:y,stroke:"var(--line)","stroke-dasharray":"3 5"}));
+  const width = 960/bars.length;
+  bars.forEach((b,i) => {
+    if (!b.up && !b.down) return;
+    const scale = 108/max, down = b.down*scale, up = b.up*scale;
+    const x = (i+.12)*width, w = Math.max(1,width*.76);
+    const g = svg("g",{}), title = svg("title",{});
+    const from = start+i*group*step, to = Math.min(end,from+(group-1)*step);
+    title.textContent = axisStamp(from,data.unit)+(to>from ? " — "+axisStamp(to,data.unit) : "")+
+      "　下载 "+bytes(b.down)+"　上传 "+bytes(b.up);
+    g.append(title,svg("rect",{x,y:112-down,width:w,height:down,fill:"var(--down)"}),
+      svg("rect",{x,y:112-down-up,width:w,height:up,fill:"var(--up)"}));
+    node.append(g);
+  });
+  $("y-axis").replaceChildren(...[max,max/2,0].map(n=>el("span",bytes(Math.round(n)))));
+  const scaleName = {minute:"分钟",hour:"小时",day:"天 · UTC"}[data.unit];
+  $("axis").replaceChildren(el("span",axisStamp(start,data.unit)),el("span",scaleName),el("span",axisStamp(end,data.unit)));
+  $("chart-note").hidden = max > 0;
+}
+function line(cell,primary,secondary) {
+  cell.append(typeof primary === "string" ? el("span",primary) : primary);
+  if (secondary) cell.append(el("span",secondary,"subline"));
+}
+function recentRow(r, expanded) {
+  const tr = el("tr");
+  const target = el("td",undefined,"route"), app = el("td",undefined,"route"), node = el("td",undefined,"route");
+  const addr = r.dest_ip.includes(":") ? "["+r.dest_ip+"]" : r.dest_ip;
+  line(target,r.host,[addr+(r.dest_port ? ":"+r.dest_port : ""),r.network.toUpperCase()].filter(Boolean).join(" · "));
+  line(app,drill("process",r.process)); line(node,drill("outbound",r.outbound),r.rule);
+  const info = el("details"), dl = el("dl");
+  info.dataset.id = r.conn_id; info.open = expanded.has(r.conn_id);
+  for (const [key,v] of [["首次观测",stamp(r.first_seen)],["连接 ID",r.conn_id],["进程路径",r.process_path],
+                         ["完整链路",r.chain],["命中规则",[r.rule,r.rule_payload].filter(Boolean).join(" · ")]]) {
+    dl.append(el("dt",key),el("dd",v || "—"));
+  }
+  info.append(el("summary","详情"),dl);
+  const more = el("td"); more.append(info);
+  tr.append(el("td",stamp(r.last_seen)),target,app,node,el("td",bytes(r.download_bytes),"num"),
+            el("td",bytes(r.upload_bytes),"num"),more);
+  return tr;
+}
+function table(rows) {
+  const recent = view.by === "connections";
+  const expanded = new Set(Array.from($("tbody").querySelectorAll("details[open]"), item=>item.dataset.id));
+  const labels = recent ? ["最近观测","目标","进程","出站 / 规则","累计下载","累计上传","详情"] :
+                          ["# ",dimensions[view.by],"下载","上传","总流量","新见连接"];
+  const head = el("tr");
+  labels.forEach((label,i) => { const th = el("th",label,(!recent && i>=2 || recent && (i===4 || i===5)) ? "num" : "");
+    th.scope = "col"; head.append(th); });
+  $("thead").replaceChildren(head);
+  const body = document.createDocumentFragment();
+  rows.forEach((r,i) => {
+    if (recent) { body.append(recentRow(r,expanded)); return; }
+    const tr = el("tr"), name = el("td",undefined,"name");
+    name.append(["process","outbound","host"].includes(view.by) ? drill(view.by,r.name) : el("span",r.name || "unknown"));
+    const meter = el("div",undefined,"meter"), fill = el("span");
+    fill.style.width = (100*r.total_bytes/Math.max(1,rows[0].total_bytes))+"%"; meter.append(fill); name.append(meter);
+    tr.append(el("td",String(i+1).padStart(2,"0"),"index"),name,el("td",bytes(r.download_bytes),"num"),
+              el("td",bytes(r.upload_bytes),"num"),el("td",bytes(r.total_bytes),"num"),el("td",r.hits,"num")); body.append(tr);
+  });
+  if (!rows.length) { const tr = el("tr"), td = el("td","当前筛选没有记录","empty"); td.colSpan=labels.length; tr.append(td); body.append(tr); }
+  $("tbody").replaceChildren(body);
+  $("row-note").textContent = recent ? "连接全程累计 · 最近 50 条" : "按总流量排序 · 前 50 项";
+}
+async function refresh() {
+  if (pending) pending.abort();
+  const controller = new AbortController(); pending = controller;
+  controls(); $("results").setAttribute("aria-busy","true");
+  try {
+    const res = await fetch("/api/dashboard?"+params(),{signal:controller.signal,cache:"no-store"});
+    if (!res.ok) throw Error("HTTP "+res.status);
+    const data = await res.json();
+    if (pending !== controller) return;
+    const s = data.status, total = data.summary;
+    setStatus(s.state,s.state === "connected" ? "" : s.message,s.active_connections);
+    $("updated").textContent = s.last_success ? "最近采集 "+stamp(s.last_success) : "尚无成功采样";
+    amount("download",total.download_bytes); amount("upload",total.upload_bytes); amount("total",total.total_bytes);
+    $("targets").textContent = total.targets.toLocaleString("zh-CN"); $("connections").textContent = total.connections.toLocaleString("zh-CN");
+    chart(data); table(data.rows);
+  } catch (e) {
+    if (e.name !== "AbortError") setStatus("error","无法读取记录台，请确认本机服务正在运行。",null);
+  } finally {
+    if (pending === controller) { pending = null; $("results").setAttribute("aria-busy","false"); }
+  }
+}
+for (const [key,label] of Object.entries(dimensions)) {
+  const b = el("button",label,"tab"); b.dataset.by = key;
+  b.onclick = () => { view.by = key; refresh(); }; $("tabs").append(b);
+}
+for (const b of $("ranges").children) b.onclick = () => { view.range = b.dataset.period; refresh(); };
+$("proxy").onchange = $("unit").onchange = refresh;
+$("auto").onchange = () => { if ($("auto").checked) refresh(); };
+$("search").oninput = () => { controls(); clearTimeout(searchTimer); searchTimer = setTimeout(refresh,220); };
+window.addEventListener("resize",()=>{ if (lastChart) chart(lastChart); });
+setInterval(()=>{ if ($("auto").checked && !document.hidden && !pending) refresh(); },5000);
+refresh();
+</script>
+</body>
+</html>
